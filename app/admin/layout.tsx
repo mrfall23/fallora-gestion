@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useUtilisateur, seDeconnecter } from '@/lib/utilisateur';
 import { FalloraLogo } from '../components/Logo';
 import { useIsMobile } from '../components/useMediaQuery';
@@ -38,7 +39,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // toute personne qui n'est pas admin. L'ancien controle lisait un role
   // dans le localStorage, modifiable depuis la console du navigateur.
   const { utilisateur: user } = useUtilisateur('admin');
-  const router = useRouter();
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const [menuOuvert, setMenuOuvert] = useState(false);
@@ -50,7 +50,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [pageTitle, pageSub] = TITRES[pathname] || ['', ''];
   const initial = user.nom?.trim()[0]?.toUpperCase() || 'A';
 
-  const naviguer = (href: string) => { router.push(href); setMenuOuvert(false); };
 
   // Sur mobile la sidebar sort du flux (tiroir superposé) ; sur desktop elle
   // reste une colonne fixe de la grille.
@@ -81,11 +80,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {NAV.map(item => {
             const active = item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
             return (
-              <button key={item.href} onClick={() => naviguer(item.href)}
-                style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 16px', borderRadius: '14px', cursor: 'pointer', border: 'none', width: '100%', textAlign: 'left', fontFamily: "var(--font-manrope), sans-serif", fontSize: '14.5px', fontWeight: active ? 600 : 500, letterSpacing: '.2px', background: active ? 'var(--accent-16)' : 'transparent', color: active ? 'var(--accent-deep)' : 'var(--ink-70)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-25)' : 'none' }}>
+              // Link precharge la page (en production) : changement d'onglet instantane.
+              <Link key={item.href} href={item.href} onClick={() => setMenuOuvert(false)} aria-current={active ? 'page' : undefined} className="nav-lien"
+                style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 16px', borderRadius: '14px', cursor: 'pointer', border: 'none', width: '100%', textAlign: 'left', textDecoration: 'none', fontFamily: "var(--font-manrope), sans-serif", fontSize: '14.5px', fontWeight: active ? 600 : 500, letterSpacing: '.2px', background: active ? 'var(--accent-16)' : 'transparent', color: active ? 'var(--accent-deep)' : 'var(--ink-70)', boxShadow: active ? 'inset 0 0 0 1px var(--accent-25)' : 'none' }}>
                 <span className="ms" style={{ fontSize: '21px', color: active ? 'var(--accent)' : 'var(--ink-45)' }}>{item.icon}</span>
                 <span>{item.label}</span>
-              </button>
+              </Link>
             );
           })}
         </nav>

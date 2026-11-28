@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toutLire, lireParIds } from '@/lib/requetes';
 import RecuModal, { recuDepuisVente } from '../../components/RecuModal';
+import { EtiquetteVariante } from '../../components/NomArticle';
+import { libelleVariante } from '@/lib/variantes';
 import { type RecuData } from '../../components/Recu';
+import ListeChargement from '../../components/ListeChargement';
 
 const BADGE = { fontSize: '12px', fontWeight: 700, padding: '5px 12px', borderRadius: '20px', whiteSpace: 'nowrap' as const };
 const BADGE_PAID = { ...BADGE, color: 'var(--success)', background: 'var(--success-tint)', border: '1px solid var(--success-line)' };
@@ -16,7 +19,7 @@ const PAR_PAGE = 50;
 
 const champ: React.CSSProperties = { height: '42px', padding: '0 12px', borderRadius: '12px', background: 'var(--surface)', border: '1px solid var(--line)', outline: 'none', color: 'var(--ink)', fontSize: '13.5px' };
 
-type Ligne = { nom: string; quantite: number; prix: number };
+type Ligne = { nom: string; variante?: string; quantite: number; prix: number };
 type Paiement = { id: number; montant: number; mode: string; date_paiement: string };
 type Vente = {
   id: number; date_vente: string; total: number; remise: number | null; remise_motif: string | null; montant_paye: number; reste_a_payer: number; statut_paiement: string;
@@ -70,13 +73,13 @@ export default function AdminVentes() {
         lireParIds('vente_produits', 'id, vente_id, produit_id, quantite, prix_unitaire', 'vente_id', venteIds),
         lireParIds('paiements', 'id, vente_id, montant, mode, date_paiement', 'vente_id', venteIds),
       ]);
-      const produits = await lireParIds('produits', 'id, nom', 'id', vp.map((x: any) => x.produit_id));
+      const produits = await lireParIds('produits', 'id, nom, taille, couleur', 'id', vp.map((x: any) => x.produit_id));
       const parId = <T extends { id: number }>(l: T[]) => new Map(l.map(x => [x.id, x]));
       const cMap = parId(clientes as any[]), uMap = parId(utilisateurs as any[]), pMap = parId(produits as any[]);
       const lignesPar = new Map<number, Ligne[]>(), paiementsPar = new Map<number, Paiement[]>();
       for (const x of vp as any[]) {
         const l = lignesPar.get(x.vente_id) || [];
-        l.push({ nom: pMap.get(x.produit_id)?.nom || 'Produit supprimé', quantite: x.quantite, prix: Number(x.prix_unitaire) || 0 });
+        l.push({ nom: pMap.get(x.produit_id)?.nom || 'Produit supprimé', variante: pMap.get(x.produit_id) ? libelleVariante(pMap.get(x.produit_id)) || undefined : undefined, quantite: x.quantite, prix: Number(x.prix_unitaire) || 0 });
         lignesPar.set(x.vente_id, l);
       }
       for (const p of paiements as any[]) {
@@ -117,7 +120,7 @@ export default function AdminVentes() {
       if (debut && d < debut) return false;
       if (fin && d >= fin) return false;
       if (q) {
-        const texte = [v.clienteNom, v.clienteTelephone, v.vendeuseNom, String(v.id), v.reference_site, ...v.lignes.map(l => l.nom)].filter(Boolean).join(' ').toLowerCase();
+        const texte = [v.clienteNom, v.clienteTelephone, v.vendeuseNom, String(v.id), v.reference_site, ...v.lignes.map(l => `${l.nom} ${l.variante || ''}`)].filter(Boolean).join(' ').toLowerCase();
         if (!texte.includes(q)) return false;
       }
       return true;
@@ -151,7 +154,7 @@ export default function AdminVentes() {
     await chargerVentes();
   };
 
-  if (chargement) return <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>;
+  if (chargement) return <ListeChargement />;
 
   const visibles = filtrees.slice(0, limite);
   const filtreActif = recherche || periode !== 'tout' || vendeuse !== 'toutes' || statut !== 'actives';
@@ -262,7 +265,7 @@ export default function AdminVentes() {
                   <div style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', color: 'var(--ink-45)', marginBottom: '8px' }}>Articles</div>
                   {v.lignes.length === 0 ? <div style={{ fontSize: '13px', color: 'var(--ink-45)' }}>—</div> : v.lignes.map((l, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '13.5px', padding: '5px 0', borderBottom: '1px dashed var(--line)' }}>
-                      <span style={{ color: 'var(--ink)' }}>{l.quantite} × {l.nom}</span>
+                      <span style={{ color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>{l.quantite} × {l.nom}{l.variante && <EtiquetteVariante texte={l.variante} />}</span>
                       <span style={{ color: 'var(--ink-70)', whiteSpace: 'nowrap' }}>{(l.quantite * l.prix).toLocaleString()} FCFA</span>
                     </div>
                   ))}

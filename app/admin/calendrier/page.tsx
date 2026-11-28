@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toutLire, lireParIds } from '@/lib/requetes';
+import ListeChargement from '../../components/ListeChargement';
 
 type Vente = { id: number; total: number; montant_paye: number; reste_a_payer: number; statut_paiement: string; date_vente: string; vendeuseNom: string; clienteNom: string };
 type Groupe = { cle: string; titre: string; sousTitre: string; active?: boolean; ventes: Vente[] };
@@ -86,7 +87,7 @@ export default function AdminCalendrier() {
       </div>
 
       {chargement ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>
+        <ListeChargement />
       ) : groupes.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px', color: 'var(--ink-45)' }}>
           <span className="ms" style={{ fontSize: '48px', display: 'block', marginBottom: '12px', color: 'var(--accent-30)' }}>calendar_month</span>

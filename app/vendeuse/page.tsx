@@ -12,7 +12,8 @@ import MesVentes from './MesVentes';
 import ChangerMotDePasse from '../components/ChangerMotDePasse';
 import { lireFile, ecrireFile, ajouterAFile, nouvelId, type PayloadVente } from '@/lib/fileHorsLigne';
 import { normaliserTel, sansAccents } from '@/lib/recherche';
-import { grouperParModele, libelleVariante, categoriesDe } from '@/lib/variantes';
+import { grouperParModele, libelleVariante, nomArticle, categoriesDe } from '@/lib/variantes';
+import NomArticle from '../components/NomArticle';
 
 type ClienteConnue = { id: number; nom: string; telephone: string | null };
 const CLIENTE_VIDE = { id: null as number | null, nom: '', telephone: '' };
@@ -237,7 +238,7 @@ export default function VendeusePage() {
         vendeuse: user?.nom || '',
         client: cliente.nom.trim(),
         telephone: cliente.telephone || null,
-        items: panier.map(p => ({ nom: p.nom, quantite: p.quantite, prix: p.prix })),
+        items: panier.map(p => ({ nom: p.nom, variante: libelleVariante(p) || undefined, quantite: p.quantite, prix: p.prix })),
         total,
         remise,
         paye: montantEffectif,
@@ -247,9 +248,15 @@ export default function VendeusePage() {
       });
 
       setSucces('Vente enregistrée avec succès !');
+      // Stock affiche mis a jour tout de suite ; la relecture en base se fait
+      // en arriere-plan, sans bloquer la vendeuse ni le bouton.
+      const vendus = panier;
+      setProduits(prev => prev.map(p => {
+        const ligne = vendus.find(x => x.id === p.id);
+        return ligne ? { ...p, stock_restant: Math.max(0, p.stock_restant - ligne.quantite) } : p;
+      }));
       setPanier([]); setCliente(CLIENTE_VIDE); setSuggestionsOuvertes(false); setMontantPaye(''); setStatutPaiement('paye'); setModePaiement('cash'); fermerRemise();
-      await chargerProduits();
-      chargerObjectif(); chargerClientes(); setVersionHisto(x => x + 1);
+      chargerProduits(); chargerObjectif(); chargerClientes(); setVersionHisto(x => x + 1);
       setTimeout(() => setSucces(''), 4000);
     } catch {
       // Echec RESEAU (fetch a jete) : on bascule en file d'attente plutot que
@@ -355,7 +362,12 @@ export default function VendeusePage() {
       {onglet === 'historique' ? (
         <MesVentes isMobile={isMobile} vendeuseNom={user?.nom || ''} enAttente={nbEnAttente > 0 ? lireFile() : []} rafraichir={versionHisto} onRecu={setRecu} />
       ) : chargement ? (
-        <div style={{ textAlign: 'center', padding: '80px', color: 'var(--ink-45)' }}>Chargement des produits...</div>
+        <div aria-busy="true" aria-label="Chargement des produits" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 380px', gap: '24px', padding: isMobile ? '18px 16px' : '28px 32px', maxWidth: '1400px', margin: '0 auto' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(170px,1fr))', gap: '14px', alignContent: 'start' }}>
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="squelette" style={{ height: '190px' }} />)}
+          </div>
+          {!isMobile && <div className="squelette" style={{ height: '420px', borderRadius: '20px' }} />}
+        </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 380px', gap: isMobile ? '18px' : '24px', padding: isMobile ? '18px 16px' : '28px 32px', maxWidth: '1400px', margin: '0 auto' }}>
 
@@ -422,13 +434,13 @@ export default function VendeusePage() {
                               {prixMin !== prixMax && <span style={{ fontSize: '11.5px', color: 'var(--ink-55)' }}>{v.prix.toLocaleString()}</span>}
                               {q > 0 && (
                                 <>
-                                  <button onClick={() => retirerDuPanier(v.id)} aria-label={`Retirer un ${v.nom}`} style={{ width: '26px', height: '26px', borderRadius: '8px', border: 'none', cursor: 'pointer', background: 'var(--accent-16)', color: 'var(--accent-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <button onClick={() => retirerDuPanier(v.id)} aria-label={`Retirer un ${nomArticle(v)}`} style={{ width: '26px', height: '26px', borderRadius: '8px', border: 'none', cursor: 'pointer', background: 'var(--accent-16)', color: 'var(--accent-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                     <span className="ms" style={{ fontSize: '15px' }}>remove</span>
                                   </button>
                                   <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--accent-deep)', minWidth: '14px', textAlign: 'center' }}>{q}</span>
                                 </>
                               )}
-                              <button onClick={() => ajouterAuPanier(v)} disabled={epuise || q >= v.stock_restant} aria-label={`Ajouter un ${v.nom}`} style={{ width: '28px', height: '28px', borderRadius: '9px', border: 'none', cursor: epuise || q >= v.stock_restant ? 'not-allowed' : 'pointer', background: epuise || q >= v.stock_restant ? 'var(--surface-inset)' : 'var(--accent-grad)', color: epuise || q >= v.stock_restant ? 'var(--ink-25)' : 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <button onClick={() => ajouterAuPanier(v)} disabled={epuise || q >= v.stock_restant} aria-label={`Ajouter un ${nomArticle(v)}`} style={{ width: '28px', height: '28px', borderRadius: '9px', border: 'none', cursor: epuise || q >= v.stock_restant ? 'not-allowed' : 'pointer', background: epuise || q >= v.stock_restant ? 'var(--surface-inset)' : 'var(--accent-grad)', color: epuise || q >= v.stock_restant ? 'var(--ink-25)' : 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <span className="ms" style={{ fontSize: '17px' }}>add</span>
                               </button>
                             </div>
@@ -454,7 +466,7 @@ export default function VendeusePage() {
                         <span className="ms" style={{ fontSize: '32px', color: 'var(--accent-30)' }}>image</span>
                       </div>
                     )}
-                    <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.3, marginBottom: '4px' }}>{produit.nom}</div>
+                    <NomArticle p={produit} style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.3, marginBottom: '4px' }} />
                     <div style={{ fontSize: '11.5px', color: epuise ? 'var(--danger)' : stockRestant <= 2 ? 'var(--warn)' : 'var(--ink-45)', marginBottom: '8px' }}>
                       {epuise ? 'Épuisé' : `${stockRestant} disponible${stockRestant > 1 ? 's' : ''}`}
                     </div>
@@ -463,13 +475,13 @@ export default function VendeusePage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {qte > 0 && (
                           <>
-                            <button onClick={() => retirerDuPanier(produit.id)} aria-label={`Retirer un ${produit.nom}`} style={{ width: '28px', height: '28px', borderRadius: '8px', border: 'none', cursor: 'pointer', background: 'var(--accent-16)', color: 'var(--accent-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <button onClick={() => retirerDuPanier(produit.id)} aria-label={`Retirer un ${nomArticle(produit)}`} style={{ width: '28px', height: '28px', borderRadius: '8px', border: 'none', cursor: 'pointer', background: 'var(--accent-16)', color: 'var(--accent-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                               <span className="ms" style={{ fontSize: '16px' }}>remove</span>
                             </button>
                             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-deep)', minWidth: '16px', textAlign: 'center' }}>{qte}</span>
                           </>
                         )}
-                        <button onClick={() => ajouterAuPanier(produit)} disabled={epuise || plein} aria-label={`Ajouter un ${produit.nom}`} style={{ width: '32px', height: '32px', borderRadius: '10px', border: 'none', cursor: epuise || plein ? 'not-allowed' : 'pointer', background: epuise || plein ? 'var(--surface-inset)' : 'var(--accent-grad)', color: epuise || plein ? 'var(--ink-25)' : 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <button onClick={() => ajouterAuPanier(produit)} disabled={epuise || plein} aria-label={`Ajouter un ${nomArticle(produit)}`} style={{ width: '32px', height: '32px', borderRadius: '10px', border: 'none', cursor: epuise || plein ? 'not-allowed' : 'pointer', background: epuise || plein ? 'var(--surface-inset)' : 'var(--accent-grad)', color: epuise || plein ? 'var(--ink-25)' : 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <span className="ms" style={{ fontSize: '20px' }}>add</span>
                         </button>
                       </div>
@@ -503,9 +515,9 @@ export default function VendeusePage() {
                 {panier.map(p => (
                   <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div style={{ width: '30px', height: '30px', borderRadius: '9px', background: 'var(--accent-12)', border: '1px solid var(--accent-20)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, color: 'var(--accent-deep)', flexShrink: 0 }}>{p.quantite}</div>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: '13.5px', fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nom}</div>
+                    <NomArticle p={p} style={{ flex: 1, fontSize: '13.5px', fontWeight: 500, color: 'var(--ink)' }} />
                     <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--ink)', flexShrink: 0 }}>{(p.prix * p.quantite).toLocaleString()}</div>
-                    <button onClick={() => supprimerDuPanier(p.id)} aria-label={`Supprimer ${p.nom} du panier`} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '4px', display: 'flex' }}>
+                    <button onClick={() => supprimerDuPanier(p.id)} aria-label={`Supprimer ${nomArticle(p)} du panier`} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '4px', display: 'flex' }}>
                       <span className="ms" style={{ fontSize: '16px' }}>close</span>
                     </button>
                   </div>

@@ -5,6 +5,8 @@ import { toutLire, lireParIds } from '@/lib/requetes';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { telechargerPdfTableau, type Section } from './pdfTableau';
+import { nomArticle } from '@/lib/variantes';
+import ListeChargement from '../../components/ListeChargement';
 
 const MODE_LABELS: Record<string, string> = { cash: 'Espèces', mobile_money: 'Mobile Money', orange_money: 'Orange Money' };
 const fmt = (n: number) => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ');
@@ -38,7 +40,7 @@ export default function AdminRapports() {
       lireParIds('vente_produits', '*', 'vente_id', venteIds),
       lireParIds('paiements', '*', 'vente_id', venteIds),
     ]);
-    const produits = await lireParIds('produits', 'id, nom', 'id', venteProduits.map((vp: any) => vp.produit_id));
+    const produits = await lireParIds('produits', 'id, nom, taille, couleur', 'id', venteProduits.map((vp: any) => vp.produit_id));
     setVentes(ventesData.map((v: any) => ({
       ...v,
       clientes: (clientes || []).find((c: any) => c.id === v.cliente_id) || null,
@@ -72,7 +74,7 @@ export default function AdminRapports() {
   const parProduit = () => {
     const map: Record<string, { quantite: number; total: number }> = {};
     // Remise d'une vente repartie au prorata de ses lignes (total = sous-total - remise).
-    ventesFiltrees.forEach(v => { const coef = Number(v.remise) > 0 ? v.total / (v.total + Number(v.remise)) : 1; v.vente_produits?.forEach((vp: any) => { const nom = vp.produits?.nom || 'Inconnu'; if (!map[nom]) map[nom] = { quantite: 0, total: 0 }; map[nom].quantite += vp.quantite; map[nom].total += Math.round(vp.prix_unitaire * vp.quantite * coef); }); });
+    ventesFiltrees.forEach(v => { const coef = Number(v.remise) > 0 ? v.total / (v.total + Number(v.remise)) : 1; v.vente_produits?.forEach((vp: any) => { const nom = vp.produits ? nomArticle(vp.produits) : 'Inconnu'; if (!map[nom]) map[nom] = { quantite: 0, total: 0 }; map[nom].quantite += vp.quantite; map[nom].total += Math.round(vp.prix_unitaire * vp.quantite * coef); }); });
     return Object.entries(map).map(([nom, s]) => ({ nom, ...s })).sort((a, b) => b.quantite - a.quantite);
   };
   const parMode = () => {
@@ -135,7 +137,7 @@ export default function AdminRapports() {
       'Commande': v.reference_site || '',
       'Cliente': v.clientes?.nom || '',
       'Telephone': v.clientes?.telephone || '',
-      'Produits': (v.vente_produits || []).map((vp: { quantite: number; produits?: { nom: string } }) => `${vp.quantite} x ${vp.produits?.nom || ''}`).join(', '),
+      'Produits': (v.vente_produits || []).map((vp: { quantite: number; produits?: { nom: string; taille?: string | null; couleur?: string | null } }) => `${vp.quantite} x ${vp.produits ? nomArticle(vp.produits) : ''}`).join(', '),
       'Total (FCFA)': v.total,
       'Paiement': (v.paiements || []).map((p: { mode: string }) => MODE_LABELS[p.mode] || p.mode).join(', '),
     }));
@@ -195,7 +197,7 @@ export default function AdminRapports() {
         colonnes: [{ titre: 'Date', largeur: 24 }, { titre: 'Commande', largeur: 20 }, { titre: 'Cliente', largeur: 32 }, { titre: 'Produits', largeur: 64 }, { titre: 'Paiement', largeur: 26 }, { titre: 'Total', largeur: 26, droite: true }],
         lignes: enLigne.map(v => [
           dateHeure(v.date_vente), v.reference_site || '', v.clientes?.nom || '',
-          (v.vente_produits || []).map((vp: { quantite: number; produits?: { nom: string } }) => `${vp.quantite} × ${vp.produits?.nom || ''}`).join(', '),
+          (v.vente_produits || []).map((vp: { quantite: number; produits?: { nom: string; taille?: string | null; couleur?: string | null } }) => `${vp.quantite} × ${vp.produits ? nomArticle(vp.produits) : ''}`).join(', '),
           (v.paiements || []).map((p: { mode: string }) => MODE_LABELS[p.mode] || p.mode).join(', '),
           F(v.total),
         ]),
@@ -326,7 +328,7 @@ export default function AdminRapports() {
       </div>
 
       {chargement ? (
-        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--ink-45)' }}>Chargement...</div>
+        <ListeChargement />
       ) : ventesFiltrees.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px', color: 'var(--ink-45)' }}>
           <span className="ms" style={{ fontSize: '48px', display: 'block', marginBottom: '12px', color: 'var(--accent-30)' }}>download</span>

@@ -4,7 +4,10 @@ import { supabase } from '@/lib/supabase';
 import { toutLire, lireParIds } from '@/lib/requetes';
 import { type VenteEnAttente } from '@/lib/fileHorsLigne';
 import { recuDepuisVente } from '../components/RecuModal';
+import { EtiquetteVariante } from '../components/NomArticle';
+import { libelleVariante } from '@/lib/variantes';
 import { type RecuData } from '../components/Recu';
+import ListeChargement from '../components/ListeChargement';
 
 // Historique des ventes de la vendeuse connectee. La RLS ne renvoie que SES
 // ventes (et leurs articles / paiements) : aucun filtre vendeuse a poser ici.
@@ -13,7 +16,7 @@ const MODE_LABELS: Record<string, string> = { cash: 'Espèces', mobile_money: 'M
 const MODES = Object.entries(MODE_LABELS);
 const PAR_PAGE = 30;
 
-type Ligne = { nom: string; quantite: number; prix: number };
+type Ligne = { nom: string; variante?: string; quantite: number; prix: number };
 type Vente = {
   id: number; date_vente: string; total: number; remise: number | null; remise_motif: string | null; montant_paye: number; reste_a_payer: number; statut_paiement: string;
   annulee: boolean; clienteNom: string | null; clienteTelephone: string | null;
@@ -91,15 +94,15 @@ export default function MesVentes({ isMobile, vendeuseNom, enAttente, rafraichir
           lireParIds('vente_produits', 'id, vente_id, produit_id, quantite, prix_unitaire', 'vente_id', ids),
           lireParIds('paiements', 'id, vente_id, montant, mode, date_paiement', 'vente_id', ids),
         ]);
-        const produits = await lireParIds('produits', 'id, nom', 'id', vp.map((x: any) => x.produit_id));
+        const produits = await lireParIds('produits', 'id, nom, taille, couleur', 'id', vp.map((x: any) => x.produit_id));
         if (annule) return;
         const cMap = new Map(clientes.map((c: any) => [c.id, c]));
-        const pMap = new Map(produits.map((p: any) => [p.id, p.nom]));
+        const pMap = new Map(produits.map((p: any) => [p.id, p]));
         setVentes(ventesData.map((v: any) => ({
           ...v,
           clienteNom: cMap.get(v.cliente_id)?.nom || null,
           clienteTelephone: cMap.get(v.cliente_id)?.telephone || null,
-          lignes: vp.filter((x: any) => x.vente_id === v.id).map((x: any) => ({ nom: pMap.get(x.produit_id) || 'Produit', quantite: x.quantite, prix: Number(x.prix_unitaire) || 0 })),
+          lignes: vp.filter((x: any) => x.vente_id === v.id).map((x: any) => ({ nom: pMap.get(x.produit_id)?.nom || 'Produit', variante: pMap.get(x.produit_id) ? libelleVariante(pMap.get(x.produit_id)) || undefined : undefined, quantite: x.quantite, prix: Number(x.prix_unitaire) || 0 })),
           paiements: paiements.filter((p: any) => p.vente_id === v.id).map((p: any) => ({ id: p.id, montant: Number(p.montant) || 0, mode: p.mode, date_paiement: p.date_paiement }))
             .sort((a: any, b: any) => a.date_paiement.localeCompare(b.date_paiement)),
         })));
@@ -163,7 +166,7 @@ export default function MesVentes({ isMobile, vendeuseNom, enAttente, rafraichir
       {erreur && <div role="alert" style={{ marginBottom: '14px', padding: '12px 16px', borderRadius: '12px', background: 'var(--danger-tint)', border: '1px solid var(--danger-line)', color: 'var(--danger)', fontSize: '13.5px' }}>{erreur}</div>}
 
       {chargement ? (
-        <div style={{ textAlign: 'center', padding: '50px', color: 'var(--ink-45)' }}>Chargement…</div>
+        <ListeChargement />
       ) : ventes.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '50px', color: 'var(--ink-45)' }}>
           <span className="ms" style={{ fontSize: '44px', display: 'block', marginBottom: '10px', color: 'var(--accent-30)' }}>receipt_long</span>
@@ -195,7 +198,7 @@ export default function MesVentes({ isMobile, vendeuseNom, enAttente, rafraichir
                   <div style={{ padding: '0 16px 14px', borderTop: '1px solid var(--line-soft)' }}>
                     {v.lignes.map((l, i) => (
                       <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13.5px', padding: '7px 0', borderBottom: '1px dashed var(--line)' }}>
-                        <span style={{ color: 'var(--ink)' }}>{l.quantite} × {l.nom}</span>
+                        <span style={{ color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>{l.quantite} × {l.nom}{l.variante && <EtiquetteVariante texte={l.variante} />}</span>
                         <span style={{ color: 'var(--ink-70)', whiteSpace: 'nowrap' }}>{(l.quantite * l.prix).toLocaleString()} FCFA</span>
                       </div>
                     ))}

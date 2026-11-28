@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { champsDepuisSite, normaliserNom, photoAbsolue, type ProduitSite } from '@/lib/siteCommun';
+import ListeChargement from '../../components/ListeChargement';
 
 // Liaison avec le site fallora-web (admin).
 // Le site fait reference pour les fiches (nom, prix, photo, description,
@@ -137,7 +138,7 @@ export default function AdminSite() {
     charger();
   };
 
-  if (chargement) return <div className="fade-up" style={{ color: 'var(--ink-55)' }}>Chargement…</div>;
+  if (chargement) return <ListeChargement />;
 
   return (
     <div className="fade-up">

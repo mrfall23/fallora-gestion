@@ -4,7 +4,9 @@ import { supabase } from '@/lib/supabase';
 import { SEUIL_STOCK_BAS } from '@/lib/constantes';
 import PanneauStock from './PanneauStock';
 import { envoyerPhoto, supprimerPhoto } from '@/lib/photos';
-import { nomComplet, nomDeBase, categoriesDe } from '@/lib/variantes';
+import { nomDeBase, nomArticle, libelleVariante, categoriesDe } from '@/lib/variantes';
+import NomArticle from '../../components/NomArticle';
+import ListeChargement from '../../components/ListeChargement';
 
 type Produit = { id: number; nom: string; prix: number; description: string; stock_restant: number; stock_initial: number; image: string | null; actif: boolean; categorie: string | null; modele: string | null; taille: string | null; couleur: string | null };
 type Variante = { taille: string; couleur: string; stock: number };
@@ -92,7 +94,7 @@ export default function AdminProduits() {
     if (!produitEdite) {
       if (variantes.length === 0) { setErreur('Ajoutez au moins une ligne de stock.'); return; }
       if (variantes.some(v => v.stock < 0)) { setErreur('Le stock ne peut pas être négatif.'); return; }
-      const noms = variantes.map(v => nomComplet(base, v.taille, v.couleur).toLowerCase());
+      const noms = variantes.map(v => `${v.taille.toLowerCase()}|${v.couleur.toLowerCase()}`);
       if (new Set(noms).size !== noms.length) { setErreur('Deux lignes ont la même taille et la même couleur.'); return; }
     }
     setSauvegarde(true); setErreur('');
@@ -104,25 +106,25 @@ export default function AdminProduits() {
       // Le stock d'un produit existant ne se modifie PLUS ici : uniquement via
       // Reapprovisionner / Inventaire (panneau Stock), pour tracer chaque mouvement.
       const taille = form.taille.trim(), couleur = form.couleur.trim();
-      const champs = { ...commun, nom: nomComplet(base, taille, couleur), modele: modeleDe(taille, couleur, !!produitEdite.modele), taille: taille || null, couleur: couleur || null };
+      const champs = { ...commun, nom: base, modele: modeleDe(taille, couleur, !!produitEdite.modele), taille: taille || null, couleur: couleur || null };
       const { error } = await supabase.from('produits').update(champs).eq('id', produitEdite.id);
       if (error) { setSauvegarde(false); setErreur(`Enregistrement impossible : ${error.message}`); return; }
       ids = [produitEdite.id];
       // Nom de base modifie : les autres variantes du meme article suivent.
       if (produitEdite.modele && produitEdite.modele !== base) {
         for (const soeur of produits.filter(x => x.id !== produitEdite.id && x.modele === produitEdite.modele)) {
-          await supabase.from('produits').update({ modele: base, nom: nomComplet(base, soeur.taille, soeur.couleur) }).eq('id', soeur.id);
+          await supabase.from('produits').update({ modele: base, nom: base }).eq('id', soeur.id);
         }
       }
     } else {
       const plusieurs = variantes.length > 1 || !!varianteDe || produits.some(x => x.modele && x.modele.trim().toLowerCase() === base.toLowerCase());
-      const lignes = variantes.map(v => ({ ...commun, nom: nomComplet(base, v.taille, v.couleur), modele: modeleDe(v.taille, v.couleur, plusieurs), taille: v.taille || null, couleur: v.couleur || null, stock_restant: v.stock, stock_initial: v.stock }));
+      const lignes = variantes.map(v => ({ ...commun, nom: base, modele: modeleDe(v.taille, v.couleur, plusieurs), taille: v.taille || null, couleur: v.couleur || null, stock_restant: v.stock, stock_initial: v.stock }));
       const { data, error } = await supabase.from('produits').insert(lignes).select('id');
       if (error) { setSauvegarde(false); setErreur(`Enregistrement impossible : ${error.message}`); return; }
       ids = ((data || []) as { id: number }[]).map(d => d.id);
       // Variante ajoutee a un article simple : l'article d'origine rejoint le groupe.
       if (varianteDe && !varianteDe.modele) {
-        await supabase.from('produits').update({ modele: base, nom: nomComplet(base, varianteDe.taille, varianteDe.couleur) }).eq('id', varianteDe.id);
+        await supabase.from('produits').update({ modele: base, nom: base }).eq('id', varianteDe.id);
       }
     }
     // Prix d'achat : enregistre, modifie ou efface selon le champ.
@@ -150,12 +152,12 @@ export default function AdminProduits() {
   };
 
   const supprimer = async (p: Produit) => {
-    if (!confirm(`Supprimer « ${p.nom} » ?`)) return;
+    if (!confirm(`Supprimer « ${nomArticle(p)} » ?`)) return;
     setErreur('');
     const { error } = await supabase.from('produits').delete().eq('id', p.id);
     // 23503 = cle etrangere : le produit figure dans des ventes (historique a conserver).
     if (!error) supprimerPhotoSiOrpheline(p.image, [p.id]);
-    if (error) { setErreur(error.code === '23503' ? `« ${p.nom} » a déjà été vendu : il ne peut pas être supprimé sans effacer l'historique des ventes. Utilisez plutôt « Retirer de la vente ».` : `Suppression impossible : ${error.message}`); return; }
+    if (error) { setErreur(error.code === '23503' ? `« ${nomArticle(p)} » a déjà été vendu : il ne peut pas être supprimé sans effacer l'historique des ventes. Utilisez plutôt « Retirer de la vente ».` : `Suppression impossible : ${error.message}`); return; }
     await chargerProduits();
   };
 
@@ -165,7 +167,7 @@ export default function AdminProduits() {
     return { text: `${p.stock_restant} en stock`, style: { fontSize: '12px', fontWeight: 700, color: 'var(--ink-70)', background: 'var(--surface-inset)', border: '1px solid var(--line)', padding: '5px 12px', borderRadius: '20px' } };
   };
 
-  if (chargement) return <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>;
+  if (chargement) return <ListeChargement />;
 
   return (
     <div className="fade-up">
@@ -248,7 +250,7 @@ export default function AdminProduits() {
               </button>
               {form.nom.trim() && form.variantes.some(v => v.taille.trim() || v.couleur.trim()) && (
                 <div style={{ fontSize: '12px', color: 'var(--ink-45)', marginTop: '6px' }}>
-                  Sera créé : {form.variantes.map(v => nomComplet(form.nom, v.taille, v.couleur)).join(', ')}
+                  Sera créé : {form.nom.trim()} en {form.variantes.map(v => libelleVariante(v) || 'sans précision').join(', ')}
                 </div>
               )}
             </div>
@@ -328,8 +330,8 @@ export default function AdminProduits() {
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '15.5px', fontWeight: 600, color: 'var(--ink)' }}>{p.nom}</span>
-                  {p.categorie && <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-deep)', background: 'var(--accent-12)', border: '1px solid var(--accent-20)', padding: '2px 8px', borderRadius: '20px' }}>{p.categorie}</span>}
+                  <NomArticle p={p} style={{ fontSize: '15.5px', fontWeight: 600, color: 'var(--ink)' }} />
+                  {p.categorie && <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink-55)', background: 'var(--surface-inset)', border: '1px solid var(--line)', padding: '2px 8px', borderRadius: '6px' }}>{p.categorie}</span>}
                   {!p.actif && <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--ink-55)', background: 'var(--surface)', border: '1px solid var(--line)', padding: '2px 8px', borderRadius: '20px' }}>Retiré de la vente</span>}
                 </div>
                 {p.description && <div style={{ fontSize: '12.5px', color: 'var(--ink-45)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.description}</div>}

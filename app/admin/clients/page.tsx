@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { toutLire, lireParIds } from '@/lib/requetes';
 import { useIsMobile } from '../../components/useMediaQuery';
 import { normaliserTel, sansAccents } from '@/lib/recherche';
+import NomArticle from '../../components/NomArticle';
+import ListeChargement from '../../components/ListeChargement';
 
 type Cliente = { id: number; nom: string; telephone: string | null; created_at: string; nbVentes: number; totalDepense: number; resteAPayer: number; derniereVisite: string | null };
 
@@ -66,7 +68,7 @@ export default function AdminClients() {
     const ventesData = await toutLire(() => supabase.from('ventes').select('*').eq('cliente_id', clienteId).eq('annulee', false).order('date_vente', { ascending: false }).order('id', { ascending: false }));
     if (ventesData.length === 0) { setVentesCliente([]); setChargementDetail(false); return; }
     const vp = await lireParIds('vente_produits', '*', 'vente_id', ventesData.map((v: any) => v.id));
-    const produits = await lireParIds('produits', 'id, nom', 'id', vp.map((x: any) => x.produit_id));
+    const produits = await lireParIds('produits', 'id, nom, taille, couleur', 'id', vp.map((x: any) => x.produit_id));
     const utilisateurs = await lireParIds('utilisateurs', 'id, nom', 'id', ventesData.map((v: any) => v.vendeuse_id));
     setVentesCliente(ventesData.map((v: any) => ({ ...v, utilisateurs: (utilisateurs || []).find((u: any) => u.id === v.vendeuse_id) || null, vente_produits: (vp || []).filter((x: any) => x.vente_id === v.id).map((x: any) => ({ ...x, produits: (produits || []).find((p: any) => p.id === x.produit_id) || null })) })));
     setChargementDetail(false);
@@ -216,7 +218,7 @@ export default function AdminClients() {
         {/* Liste */}
         <div>
           {chargement ? (
-            <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>
+            <ListeChargement />
           ) : filtrees.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>
               <span className="ms" style={{ fontSize: '48px', display: 'block', marginBottom: '12px', color: 'var(--accent-30)' }}>people</span>
@@ -375,7 +377,7 @@ export default function AdminClients() {
                         <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                           {v.vente_produits.map((vp: any, i: number) => (
                             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                              <span style={{ color: 'var(--ink-70)' }}>{vp.produits?.nom || 'Inconnu'} <span style={{ color: 'var(--accent)', fontWeight: 700 }}>x{vp.quantite}</span></span>
+                              <span style={{ color: 'var(--ink-70)' }}>{vp.produits ? <NomArticle p={vp.produits} /> : 'Inconnu'} <span style={{ color: 'var(--accent)', fontWeight: 700 }}>x{vp.quantite}</span></span>
                               <span style={{ color: 'var(--ink)', fontWeight: 600 }}>{(vp.prix_unitaire * vp.quantite).toLocaleString()}</span>
                             </div>
                           ))}

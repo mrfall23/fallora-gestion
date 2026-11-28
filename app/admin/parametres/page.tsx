@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import AlertesTelegram from '../../components/AlertesTelegram';
 import RemiseMax from '../../components/RemiseMax';
+import ListeChargement from '../../components/ListeChargement';
 
 // Plus de mot_de_passe : les mots de passe vivent dans auth.users, haches
 // par Supabase. L'app ne peut plus les lire, et c'est le but.
@@ -169,7 +170,7 @@ export default function AdminParametres() {
       )}
 
       {chargement ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>
+        <ListeChargement />
       ) : vendeuses.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>
           <span className="ms" style={{ fontSize: '48px', display: 'block', marginBottom: '12px', color: 'var(--accent-30)' }}>group</span>

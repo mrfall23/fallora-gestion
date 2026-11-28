@@ -4,6 +4,7 @@ import { creerClientServeur } from '@/lib/supabase-server';
 import { notifierVente, notifierStockBas } from '@/lib/push';
 import { telegramConfigure, envoyerTelegram, texteVente, texteStockBas } from '@/lib/telegram';
 import { SEUIL_STOCK_BAS } from '@/lib/constantes';
+import { nomArticle } from '@/lib/variantes';
 
 // Enregistrement d'une vente, cote serveur, pour pouvoir notifier l'admin.
 //
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
         admin.from('vente_produits').select('produit_id, quantite, prix_unitaire').eq('vente_id', venteId),
       ]);
       const ids = (lignes || []).map((l: any) => l.produit_id);
-      const { data: noms } = ids.length ? await admin.from('produits').select('id, nom').in('id', ids) : { data: [] as any[] };
+      const { data: noms } = ids.length ? await admin.from('produits').select('id, nom, taille, couleur').in('id', ids) : { data: [] as any[] };
       const vendeuse = (ven as any)?.nom || 'Une vendeuse';
       const cliente = (cli as any)?.nom || 'Cliente';
 
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
           cliente,
           telephone: (cli as any)?.telephone || null,
           articles: (lignes || []).map((l: any) => ({
-            nom: (noms || []).find((p: any) => p.id === l.produit_id)?.nom || 'Produit',
+            nom: (() => { const p = (noms || []).find((x: any) => x.id === l.produit_id); return p ? nomArticle(p) : 'Produit'; })(),
             quantite: Number(l.quantite) || 0,
             prix: Number(l.prix_unitaire) || 0,
           })),
@@ -106,7 +107,7 @@ export async function POST(request: Request) {
       const ids = lignes.map(l => Number(l.produit_id));
       const { data: prods } = await admin
         .from('produits')
-        .select('id, nom, stock_restant')
+        .select('id, nom, taille, couleur, stock_restant')
         .in('id', ids);
 
       const franchis = (prods || [])
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
           const vendu = lignes.filter(l => Number(l.produit_id) === p.id).reduce((s, l) => s + Number(l.quantite), 0);
           const apres = Number(p.stock_restant);
           const avant = apres + vendu;
-          return { nom: p.nom, stock: apres, franchi: avant > SEUIL_STOCK_BAS && apres <= SEUIL_STOCK_BAS };
+          return { nom: nomArticle(p), stock: apres, franchi: avant > SEUIL_STOCK_BAS && apres <= SEUIL_STOCK_BAS };
         })
         .filter(p => p.franchi)
         .map(({ nom, stock }) => ({ nom, stock }));

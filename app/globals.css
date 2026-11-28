@@ -76,6 +76,22 @@ input::placeholder, textarea::placeholder { color: var(--ink-35); }
 
 @keyframes glowPulse { 0%,100%{opacity:.35} 50%{opacity:.7} }
 @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+@keyframes chatoiement { from{background-position:-200% 0} to{background-position:200% 0} }
+
+/* Fluidite : retour visuel immediat au toucher, transitions douces. */
+* { -webkit-tap-highlight-color: transparent; }
+button, a, label { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, opacity .15s ease, transform .12s ease; }
+button:not(:disabled):active, a:active { transform: scale(.97); }
+input, select, textarea { transition: border-color .15s ease, box-shadow .15s ease; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent-30) !important; box-shadow: 0 0 0 3px var(--accent-12); }
+.nav-lien:not([aria-current]):hover { background: var(--accent-08) !important; color: var(--ink) !important; }
+
+/* Bloc de chargement (squelette) a la place du texte « Chargement... ». */
+.squelette { border-radius: 16px; background: linear-gradient(90deg, var(--surface-inset) 25%, var(--surface) 50%, var(--surface-inset) 75%); background-size: 200% 100%; animation: chatoiement 1.3s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { background: var(--accent-20); border-radius: 10px; }

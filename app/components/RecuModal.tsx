@@ -49,7 +49,7 @@ export default function RecuModal({ data, onClose, libelleFermer = 'Fermer', onE
 export function recuDepuisVente(v: {
   id: number; date_vente: string; total: number; remise?: number | null; montant_paye: number; reste_a_payer: number; statut_paiement: string;
   vendeuseNom?: string | null; clienteNom?: string | null; clienteTelephone?: string | null;
-  items: { nom: string; quantite: number; prix: number }[]; mode?: string | null;
+  items: { nom: string; variante?: string; quantite: number; prix: number }[]; mode?: string | null;
 }): RecuData {
   const d = new Date(v.date_vente);
   return {

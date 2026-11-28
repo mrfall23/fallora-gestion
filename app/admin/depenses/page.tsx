@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toutLire } from '@/lib/requetes';
+import ListeChargement from '../../components/ListeChargement';
 
 // Depenses et charges de la boutique (admin uniquement, RLS). Elles sont
 // deduites du benefice des ventes sur le tableau de bord (benefice net).
@@ -176,7 +177,7 @@ export default function AdminDepenses() {
 
       {/* Liste */}
       {chargement ? (
-        <div style={{ textAlign: 'center', padding: '50px', color: 'var(--ink-45)' }}>Chargement...</div>
+        <ListeChargement />
       ) : depenses.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '50px', color: 'var(--ink-45)' }}>
           <span className="ms" style={{ fontSize: '44px', display: 'block', marginBottom: '10px', color: 'var(--accent-30)' }}>payments</span>

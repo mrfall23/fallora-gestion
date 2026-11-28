@@ -11,7 +11,7 @@ export type RecuData = {
   vendeuse: string;
   client: string;
   telephone?: string | null;
-  items: { nom: string; quantite: number; prix: number }[];
+  items: { nom: string; variante?: string; quantite: number; prix: number }[];
   total: number;
   remise?: number;   // FCFA ; le sous-total vaut total + remise
   paye: number;
@@ -53,6 +53,7 @@ export default function Recu({ data }: { data: RecuData }) {
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13px', marginBottom: i === data.items.length - 1 ? 0 : '8px' }}>
             <span style={{ flex: 1 }}>
               <span style={{ color: '#A9673D', fontWeight: 700 }}>{it.quantite}×</span> {it.nom}
+              {it.variante && <span style={{ display: 'block', fontSize: '11px', color: 'rgba(62,44,32,.55)', marginLeft: '20px' }}>{it.variante}</span>}
             </span>
             <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{fmt(it.prix * it.quantite)}</span>
           </div>

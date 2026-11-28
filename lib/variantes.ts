@@ -1,19 +1,20 @@
 // Variantes d'un article : chaque taille / couleur est une ligne de produits
 // (son propre stock), reliee aux autres par « modele » (nom de base).
-// produits.nom garde le nom complet, affiche tel quel sur les recus, les
-// rapports et les alertes.
+// produits.nom contient seulement le nom de l'article (« Robe wax ») ; la
+// taille et la couleur restent dans leurs colonnes et s'affichent a part :
+// petite etiquette dans l'interface, entre parentheses dans les textes.
 
 export type ProduitVariante = { nom: string; modele?: string | null; taille?: string | null; couleur?: string | null; categorie?: string | null };
 
-// « M · Rouge », « M », « Rouge » ou '' pour un article simple.
+// « M · Rouge », « M », « Rouge » ou '' pour un article simple (etiquette).
 export function libelleVariante(p: { taille?: string | null; couleur?: string | null }): string {
   return [p.taille, p.couleur].map(x => (x || '').trim()).filter(Boolean).join(' · ');
 }
 
-// « Robe wax — M · Rouge »
-export function nomComplet(base: string, taille?: string | null, couleur?: string | null): string {
-  const v = libelleVariante({ taille, couleur });
-  return v ? `${base.trim()} — ${v}` : base.trim();
+// Texte d'une ligne de vente / de rapport : « Robe wax (M, Rouge) ».
+export function nomArticle(p: { nom: string; taille?: string | null; couleur?: string | null }): string {
+  const v = [p.taille, p.couleur].map(x => (x || '').trim()).filter(Boolean).join(', ');
+  return v ? `${p.nom} (${v})` : p.nom;
 }
 
 // Nom de base d'un produit (modele s'il existe, sinon son nom).

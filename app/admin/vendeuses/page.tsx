@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toutLire, lireParIds } from '@/lib/requetes';
+import NomArticle from '../../components/NomArticle';
+import ListeChargement from '../../components/ListeChargement';
 
 const MEDALS = [
   { color: '#B8912E', bg: 'rgba(184,145,46,.14)', border: 'rgba(184,145,46,.4)', icon: 'emoji_events', cardBg: 'linear-gradient(180deg,rgba(184,145,46,.10),var(--surface))' },
@@ -69,12 +71,12 @@ export default function AdminVendeuses() {
       lireParIds('clientes', 'id, nom', 'id', ventesData.map((v: any) => v.cliente_id)),
       lireParIds('vente_produits', '*', 'vente_id', ventesData.map((v: any) => v.id)),
     ]);
-    const produits = await lireParIds('produits', 'id, nom', 'id', vp.map((x: any) => x.produit_id));
+    const produits = await lireParIds('produits', 'id, nom, taille, couleur', 'id', vp.map((x: any) => x.produit_id));
     setVentesDetail(ventesData.map((v: any) => ({ ...v, cliente: (clientes || []).find((c: any) => c.id === v.cliente_id) || null, vente_produits: (vp || []).filter((x: any) => x.vente_id === v.id).map((x: any) => ({ ...x, produits: (produits || []).find((p: any) => p.id === x.produit_id) })) })));
     setChargementDetail(false);
   };
 
-  if (chargement) return <div style={{ textAlign: 'center', padding: '60px', color: 'var(--ink-45)' }}>Chargement...</div>;
+  if (chargement) return <ListeChargement />;
 
   return (
     <div className="fade-up">
@@ -199,7 +201,7 @@ export default function AdminVendeuses() {
                             <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                               {vente.vente_produits.map((vp: any, j: number) => (
                                 <div key={j} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
-                                  <span style={{ color: 'var(--ink-70)' }}>{vp.produits?.nom || 'Inconnu'} <span style={{ color: 'var(--accent)', fontWeight: 700 }}>x{vp.quantite}</span></span>
+                                  <span style={{ color: 'var(--ink-70)' }}>{vp.produits ? <NomArticle p={vp.produits} /> : 'Inconnu'} <span style={{ color: 'var(--accent)', fontWeight: 700 }}>x{vp.quantite}</span></span>
                                   <span style={{ color: 'var(--ink)', fontWeight: 600 }}>{(vp.prix_unitaire * vp.quantite).toLocaleString()} FCFA</span>
                                 </div>
                               ))}
