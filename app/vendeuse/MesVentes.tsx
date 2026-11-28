@@ -210,7 +210,7 @@ export default function MesVentes({ isMobile, vendeuseNom, enAttente, rafraichir
                     )}
                     {v.paiements.map(p => (
                       <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '12.5px', paddingTop: '6px', color: 'var(--ink-55)' }}>
-                        <span>Payé le {new Date(p.date_paiement).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} · {MODE_LABELS[p.mode] || p.mode}</span>
+                        <span>{p.montant < 0 ? 'Remboursé' : 'Payé'} le {new Date(p.date_paiement).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })} · {MODE_LABELS[p.mode] || p.mode}</span>
                         <span>{p.montant.toLocaleString()} FCFA</span>
                       </div>
                     ))}

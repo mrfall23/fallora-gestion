@@ -14,6 +14,8 @@ const TYPES: Record<string, { label: string; icone: string }> = {
   annulation: { label: 'Vente annulée', icone: 'undo' },
   reappro:    { label: 'Réapprovisionnement', icone: 'local_shipping' },
   correction: { label: 'Correction', icone: 'tune' },
+  retour:     { label: 'Retour client', icone: 'assignment_return' },
+  echange:    { label: 'Échange', icone: 'swap_horiz' },
 };
 
 const champ: React.CSSProperties = { height: '42px', padding: '0 12px', borderRadius: '11px', background: 'var(--surface)', border: '1px solid var(--line)', outline: 'none', color: 'var(--ink)', fontSize: '14px' };
